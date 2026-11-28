@@ -26,15 +26,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Prepare media assets
+      - name: Prepare loading video
         run: |
-          python -m pip install --disable-pip-version-check Pillow
-          python scripts/process_gacha.py
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
           ffmpeg -y -i public/assets/loading-source.mov -an -c:v libx264 -pix_fmt yuv420p -movflags +faststart public/assets/loading.mp4

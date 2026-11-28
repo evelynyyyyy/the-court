@@ -9,11 +9,12 @@ const ASSETS = {
   loading: asset('loading.mp4'),
   home: asset('home.jpeg'),
   archive: asset('archive.jpeg'),
-  gacha: asset('gacha-animated.webp'),
 };
 
+const GACHA_ANIMATION_MS = 5040;
+
 function preloadAssets() {
-  [ASSETS.home, ASSETS.archive, ASSETS.gacha].forEach((src) => {
+  [ASSETS.home, ASSETS.archive].forEach((src) => {
     const img = new Image();
     img.decoding = 'async';
     img.src = src;
@@ -129,26 +130,69 @@ function HomeScreen({ onArchive }) {
   );
 }
 
+function GachaKnob({ isAnimating, cycle }) {
+  return (
+    <div
+      key={cycle}
+      className={`gacha-knob${isAnimating ? ' is-turning' : ''}`}
+      aria-hidden="true"
+    >
+      <img className="gacha-knob-source" src={ASSETS.archive} alt="" draggable="false" />
+    </div>
+  );
+}
+
+function GachaCapsule({ isAnimating, isSettled, cycle }) {
+  if (!isAnimating && !isSettled) return null;
+
+  return (
+    <div
+      key={cycle}
+      className={`gacha-capsule${isAnimating ? ' is-dropping' : ' is-settled'}`}
+      aria-hidden="true"
+    >
+      <span className="capsule-top" />
+      <span className="capsule-bottom" />
+      <span className="capsule-seam" />
+      <span className="capsule-highlight" />
+    </div>
+  );
+}
+
 function ArchiveScreen() {
-  const [animationKey, setAnimationKey] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [hasCapsule, setHasCapsule] = useState(false);
+  const [cycle, setCycle] = useState(0);
+
+  useEffect(() => {
+    if (!isAnimating) return undefined;
+
+    const timer = window.setTimeout(() => {
+      setIsAnimating(false);
+      setHasCapsule(true);
+    }, GACHA_ANIMATION_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [isAnimating, cycle]);
+
+  const playGacha = () => {
+    if (isAnimating) return;
+
+    setHasCapsule(false);
+    setCycle((value) => value + 1);
+    setIsAnimating(true);
+  };
 
   return (
     <ResponsiveArtboard src={ASSETS.archive} designWidth={707} designHeight={1536} alt="THE COURT Archive gacha machine">
-      {animationKey > 0 && (
-        <img
-          key={animationKey}
-          className="gacha-animation"
-          src={`${ASSETS.gacha}?play=${animationKey}`}
-          alt=""
-          draggable="false"
-          aria-hidden="true"
-        />
-      )}
+      <GachaKnob isAnimating={isAnimating} cycle={cycle} />
+      <GachaCapsule isAnimating={isAnimating} isSettled={hasCapsule} cycle={cycle} />
       <button
         className="hotspot gacha-hotspot"
         type="button"
-        onClick={() => setAnimationKey((value) => value + 1)}
-        aria-label="Play gacha machine animation"
+        onClick={playGacha}
+        disabled={isAnimating}
+        aria-label="Turn the gacha machine"
       />
     </ResponsiveArtboard>
   );
